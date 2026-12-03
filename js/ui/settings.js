@@ -2,27 +2,7 @@ import { state, persistState } from "../state.js";
 import { el } from "../utils/dom.js";
 import { t } from "../utils/i18n.js";
 import { toast } from "./toast.js";
-
-function encodeAdminKey(adminKey) {
-  const bytes = new TextEncoder().encode(adminKey);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-async function requestDiscord(action, payload, adminKey) {
-  const response = await fetch("/api/discord", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${encodeAdminKey(adminKey)}`,
-    },
-    body: JSON.stringify({ action, ...payload }),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Discord request failed.");
-  return result;
-}
+import { requestDiscord, setDiscordAdminKey } from "../discord/client.js";
 
 function labeledField(labelText, field, hint) {
   const group = el("label", { className: "discord-field" });
@@ -54,6 +34,7 @@ function createDiscordSection() {
   });
   adminKey.autocomplete = "new-password";
   adminKey.required = true;
+  adminKey.addEventListener("input", () => setDiscordAdminKey(adminKey.value));
   section.append(labeledField(t("discordKeyLabel"), adminKey, t("discordKeyHint")));
 
   const changes = el("textarea", {

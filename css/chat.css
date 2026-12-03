@@ -21,6 +21,15 @@ html[dir="rtl"] .message-user { margin-left: 0; margin-right: auto; border-radiu
 .message-assistant { padding: 18px 20px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); color: var(--text-soft); }
 html[dir="rtl"] .message-assistant { border-left: 1px solid var(--border); border-right: 3px solid var(--accent); }
 .message-content { overflow-wrap: anywhere; }
+.discord-chat-card { display: grid; gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-deep); }
+.discord-chat-card h3 { margin: 0; color: var(--text); font-size: 15px; }
+.discord-chat-field { display: grid; gap: 6px; }
+.discord-chat-input { width: 100%; }
+.discord-chat-textarea { width: 100%; min-height: 76px; padding: 9px 11px; resize: vertical; line-height: 1.5; }
+.discord-chat-checkbox { display: flex; align-items: center; gap: 9px; color: var(--text-soft); font-size: 12px; }
+.discord-chat-error { margin: 0; color: var(--danger); font-size: 12px; }
+.discord-chat-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.discord-chat-actions .button { min-height: 35px; }
 .message-content h1, .message-content h2, .message-content h3 { color: var(--text); font-family: inherit; font-weight: 700; letter-spacing: -.025em; }
 .message-content h2 { margin: 20px 0 8px; font-size: 20px; }
 .message-content h3 { margin: 16px 0 6px; font-size: 16px; }

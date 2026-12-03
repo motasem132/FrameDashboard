@@ -28,7 +28,7 @@ The server-side `/api/agent` function reads the key from the Vercel environment 
 
 ## Discord announcements
 
-The Settings page can draft an announcement from release notes or create a native Discord poll. Review or edit the draft, request AI revisions, and publish only after you approve it. Polls support 2–10 choices, a 1–768 hour duration, and optional multiple-choice voting. Configure these Vercel environment variables:
+From Chat or Settings, request an announcement from release notes or a native Discord poll. For example, ask Chat to "create an announcement" or "اعمل تصويت". Review/edit the draft, request revisions in Chat or on its review card, and approve it there to publish. Polls support 2–10 choices, a 1–768 hour duration, and optional multiple-choice voting. Configure these Vercel environment variables:
 
 ```text
 DISCORD_BOT_TOKEN=your-discord-bot-token
