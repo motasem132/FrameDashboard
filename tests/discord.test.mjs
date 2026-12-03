@@ -158,6 +158,34 @@ test("Discord endpoint publishes only after an authorized publish action and dis
   }
 });
 
+test("Discord endpoint surfaces permission codes and targeted guidance", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 403,
+    json: async () => ({ code: 50001, message: "Missing Access" }),
+  });
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      DISCORD_BOT_TOKEN: "server-only-bot-token",
+      DISCORD_CHANNEL_ID: "channel-id",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        body: { action: "publish", message: "Release notes" },
+      }, response);
+      assert.equal(response.statusCode, 502);
+      assert.match(response.body.error, /code 50001: Missing Access/);
+      assert.match(response.body.error, /channel ID, not the server ID/);
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("Discord endpoint enforces Discord's message length limit", async () => {
   await withEnv({ DISCORD_ADMIN_KEY: "test-admin-key" }, async () => {
     const response = mockResponse();

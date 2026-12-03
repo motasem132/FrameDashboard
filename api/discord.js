@@ -161,12 +161,28 @@ async function handler(request, response) {
         },
       );
       if (!discordResponse.ok) {
-        const detail = discordResponse.status === 403
-          ? "The bot needs permission to view the channel and send messages."
-          : discordResponse.status === 404
-            ? "The configured Discord channel was not found or the bot cannot access it."
-            : `Discord rejected the message (${discordResponse.status}).`;
-        return sendError(response, 502, detail);
+        let errorBody;
+        try {
+          errorBody = await discordResponse.json();
+        } catch {
+          return sendError(
+            response,
+            502,
+            `Discord rejected the message (HTTP ${discordResponse.status}) and returned unreadable error details.`,
+          );
+        }
+        const errorDetails = errorBody && typeof errorBody === "object" && !Array.isArray(errorBody) ? errorBody : {};
+        const discordCode = Number.isInteger(errorDetails.code) ? errorDetails.code : null;
+        const discordMessage = typeof errorDetails.message === "string" ? errorDetails.message : "Unknown Discord API error";
+        const diagnostic = `Discord rejected the message (HTTP ${discordResponse.status}${discordCode ? `, code ${discordCode}` : ""}: ${discordMessage}).`;
+        const guidance = discordCode === 50001
+          ? "Check that DISCORD_CHANNEL_ID is the channel ID, not the server ID, and that this bot is a member of that server."
+          : discordCode === 50013
+            ? "Check View Channel and Send Messages permissions, including category/channel overrides. For a thread, also grant Send Messages in Threads."
+            : discordResponse.status === 404
+              ? "Check that DISCORD_CHANNEL_ID is a valid channel the bot can access."
+              : "";
+        return sendError(response, 502, [diagnostic, guidance].filter(Boolean).join(" "));
       }
       const result = await discordResponse.json();
       return response.status(200).json({ published: true, messageId: result.id });
