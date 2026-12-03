@@ -44,6 +44,8 @@ DISCORD_ADMIN_KEY=a-long-random-admin-secret
 
 Use the channel ID of the channel where announcements should be posted (such as `#general`), not the server ID. Keep the bot token server-side. Configure the admin key on the server, then enter it in Settings when you use the feature; it is sent over HTTPS and is not saved in browser storage. The endpoint requires this key and only publishes when the reviewed draft is explicitly approved. If posting fails, its error includes Discord's response code; channel permission overrides can block the bot, and thread channels also need **Send Messages in Threads**. Redeploy after setting the variables.
 
+The same Settings flow can create native Discord polls. Choose **Poll**, describe the topic, review/edit the question and 2–10 answer choices, set a duration from 1–768 hours (24 hours by default), and approve the poll before publishing. Voters can optionally select multiple answers.
+
 ## Local development
 
 Use `vercel dev` to run the Vercel function locally with environment variables available to the Vercel CLI. To run the static preview without an AI provider, set `AI_BACKEND` to `"demo"` in `js/config.js` and run:

@@ -38,6 +38,13 @@ function createDiscordSection() {
     el("p", { className: "muted", text: t("discordDescription") }),
   );
 
+  const mode = el("select", { className: "field discord-input", "aria-label": t("discordModeLabel") });
+  mode.append(
+    el("option", { value: "announcement", text: t("discordModeAnnouncement") }),
+    el("option", { value: "poll", text: t("discordModePoll") }),
+  );
+  section.append(labeledField(t("discordModeLabel"), mode));
+
   const adminKey = el("input", {
     className: "field discord-input",
     type: "password",
@@ -58,7 +65,9 @@ function createDiscordSection() {
   });
   changes.maxLength = 6000;
   changes.required = true;
-  section.append(labeledField(t("discordChangesLabel"), changes));
+  const changesField = labeledField(t("discordChangesLabel"), changes);
+  const changesLabel = changesField.firstElementChild;
+  section.append(changesField);
 
   const generate = el("button", { className: "button button-primary", type: "button", text: t("discordGenerate") });
   const status = el("p", { className: "muted discord-status", role: "status", "aria-live": "polite" });
@@ -91,9 +100,80 @@ function createDiscordSection() {
     draftActions,
   );
 
+  const pollQuestion = el("input", {
+    className: "field discord-input",
+    type: "text",
+    "aria-label": t("discordPollQuestion"),
+    dir: "auto",
+  });
+  pollQuestion.maxLength = 300;
+  pollQuestion.required = true;
+  const pollAnswers = el("textarea", {
+    className: "field discord-textarea",
+    rows: "5",
+    "aria-label": t("discordPollAnswers"),
+    placeholder: t("discordPollAnswersPlaceholder"),
+    dir: "auto",
+  });
+  pollAnswers.maxLength = 600;
+  pollAnswers.required = true;
+  const pollDuration = el("input", {
+    className: "field discord-input",
+    type: "number",
+    value: "24",
+    "aria-label": t("discordPollDuration"),
+  });
+  pollDuration.min = "1";
+  pollDuration.max = "768";
+  pollDuration.required = true;
+  const pollMultiselect = el("input", {
+    type: "checkbox",
+    "aria-label": t("discordPollMultiselect"),
+  });
+  const pollMultiselectField = el("label", { className: "discord-checkbox-field" });
+  pollMultiselectField.append(pollMultiselect, el("span", { text: t("discordPollMultiselect") }));
+  const pollFeedback = el("textarea", {
+    className: "field discord-textarea",
+    rows: "3",
+    placeholder: t("discordRevisionPlaceholder"),
+    "aria-label": t("discordRevisionLabel"),
+    dir: "auto",
+  });
+  pollFeedback.maxLength = 2000;
+  const revisePoll = el("button", { className: "button button-secondary", type: "button", text: t("discordRevise") });
+  const publishPoll = el("button", { className: "button button-primary", type: "button", text: t("discordPollPublish") });
+  const discardPoll = el("button", { className: "button button-secondary", type: "button", text: t("discordReject") });
+  const pollActions = el("div", { className: "discord-actions" });
+  pollActions.append(revisePoll, discardPoll, publishPoll);
+  const pollPanel = el("div", { className: "discord-draft", hidden: true });
+  pollPanel.append(
+    el("h3", { text: t("discordPollPreviewTitle") }),
+    el("p", { className: "muted", text: t("discordPreviewHint") }),
+    labeledField(t("discordPollQuestion"), pollQuestion),
+    labeledField(t("discordPollAnswers"), pollAnswers, t("discordPollAnswersHint")),
+    labeledField(t("discordPollDuration"), pollDuration, t("discordPollDurationHint")),
+    pollMultiselectField,
+    labeledField(t("discordRevisionLabel"), pollFeedback),
+    pollActions,
+  );
+
+  let hasAnnouncementDraft = false;
+  let hasPollDraft = false;
+  function updateMode() {
+    const isPoll = mode.value === "poll";
+    const topicLabel = t(isPoll ? "discordPollTopicLabel" : "discordChangesLabel");
+    changesLabel.textContent = topicLabel;
+    changes.setAttribute("aria-label", topicLabel);
+    changes.placeholder = t(isPoll ? "discordPollTopicPlaceholder" : "discordChangesPlaceholder");
+    generate.textContent = t(isPoll ? "discordPollGenerate" : "discordGenerate");
+    draftPanel.hidden = isPoll || !hasAnnouncementDraft;
+    pollPanel.hidden = !isPoll || !hasPollDraft;
+  }
+
   let busy = false;
   function setBusy(value) {
     busy = value;
+    mode.disabled = value;
     adminKey.disabled = value;
     changes.disabled = value;
     generate.disabled = value;
@@ -102,6 +182,14 @@ function createDiscordSection() {
     revise.disabled = value;
     publish.disabled = value;
     discard.disabled = value;
+    pollQuestion.disabled = value;
+    pollAnswers.disabled = value;
+    pollDuration.disabled = value;
+    pollMultiselect.disabled = value;
+    pollFeedback.disabled = value;
+    revisePoll.disabled = value;
+    publishPoll.disabled = value;
+    discardPoll.disabled = value;
     if (value) status.textContent = t("discordWorking");
   }
   async function run(action, payload, onSuccess) {
@@ -126,12 +214,26 @@ function createDiscordSection() {
 
   generate.addEventListener("click", () => {
     if (!changes.reportValidity()) return;
-    run("generate", { changes: changes.value }, ({ message }) => {
-      draft.value = message;
-      draftPanel.hidden = false;
-      feedback.value = "";
-      status.textContent = t("discordDraftReady");
-    });
+    if (mode.value === "poll") {
+      run("generatePoll", { topic: changes.value }, ({ poll }) => {
+        pollQuestion.value = poll.question;
+        pollAnswers.value = poll.answers.join("\n");
+        pollDuration.value = "24";
+        pollMultiselect.checked = false;
+        pollFeedback.value = "";
+        hasPollDraft = true;
+        updateMode();
+        status.textContent = t("discordPollDraftReady");
+      });
+    } else {
+      run("generate", { changes: changes.value }, ({ message }) => {
+        draft.value = message;
+        feedback.value = "";
+        hasAnnouncementDraft = true;
+        updateMode();
+        status.textContent = t("discordDraftReady");
+      });
+    }
   });
   revise.addEventListener("click", () => {
     if (!draft.value.trim() || !feedback.value.trim()) {
@@ -144,10 +246,36 @@ function createDiscordSection() {
       status.textContent = t("discordDraftReady");
     });
   });
+  revisePoll.addEventListener("click", () => {
+    const answers = pollAnswers.value.split(/\r?\n/).map((answer) => answer.trim()).filter(Boolean);
+    if (!pollQuestion.value.trim() || answers.length < 2 || answers.length > 10 || !pollFeedback.value.trim()) {
+      toast(t("discordPollRevisionRequired"), "error");
+      return;
+    }
+    run("revisePoll", {
+      question: pollQuestion.value,
+      answers,
+      feedback: pollFeedback.value,
+    }, ({ poll }) => {
+      pollQuestion.value = poll.question;
+      pollAnswers.value = poll.answers.join("\n");
+      pollFeedback.value = "";
+      status.textContent = t("discordPollDraftReady");
+    });
+  });
   discard.addEventListener("click", () => {
     draft.value = "";
     feedback.value = "";
-    draftPanel.hidden = true;
+    hasAnnouncementDraft = false;
+    updateMode();
+    status.textContent = t("discordDraftDiscarded");
+  });
+  discardPoll.addEventListener("click", () => {
+    pollQuestion.value = "";
+    pollAnswers.value = "";
+    pollFeedback.value = "";
+    hasPollDraft = false;
+    updateMode();
     status.textContent = t("discordDraftDiscarded");
   });
   publish.addEventListener("click", () => {
@@ -158,12 +286,40 @@ function createDiscordSection() {
     run("publish", { message: draft.value }, () => {
       draft.value = "";
       feedback.value = "";
-      draftPanel.hidden = true;
+      hasAnnouncementDraft = false;
+      updateMode();
       status.textContent = t("discordPublished");
     });
   });
+  publishPoll.addEventListener("click", () => {
+    const answers = pollAnswers.value.split(/\r?\n/).map((answer) => answer.trim()).filter(Boolean);
+    if (
+      !pollQuestion.reportValidity()
+      || !pollDuration.reportValidity()
+      || answers.length < 2
+      || answers.length > 10
+      || answers.some((answer) => !answer || answer.length > 55)
+    ) {
+      toast(t("discordPollInvalid"), "error");
+      return;
+    }
+    run("publishPoll", {
+      question: pollQuestion.value,
+      answers,
+      duration: Number(pollDuration.value),
+      allowMultiselect: pollMultiselect.checked,
+    }, () => {
+      pollQuestion.value = "";
+      pollAnswers.value = "";
+      pollFeedback.value = "";
+      hasPollDraft = false;
+      updateMode();
+      status.textContent = t("discordPollPublished");
+    });
+  });
 
-  section.append(generate, draftPanel, status);
+  mode.addEventListener("change", updateMode);
+  section.append(generate, draftPanel, pollPanel, status);
   return section;
 }
 

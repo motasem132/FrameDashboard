@@ -129,6 +129,130 @@ test("Discord endpoint includes the draft and feedback when revising an announce
   }
 });
 
+test("Discord endpoint generates a structured poll draft", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.match(JSON.parse(options.body).systemInstruction.parts[0].text, /valid JSON/);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{ text: JSON.stringify({ question: "Which feature next?", answers: ["Search filters", "Playlists"] }) }],
+          },
+        }],
+      }),
+    };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      GEMINI_API_KEY: "server-only-test-key",
+      LLM_PROVIDER: "gemini",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        body: { action: "generatePoll", topic: "Ask users which feature they want next" },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(response.body.poll, {
+        question: "Which feature next?",
+        answers: ["Search filters", "Playlists"],
+      });
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Discord endpoint revises the poll question and choices using the requested feedback", async () => {
+  const previousFetch = globalThis.fetch;
+  let prompt;
+  globalThis.fetch = async (url, options) => {
+    prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{ text: JSON.stringify({ question: "Favorite improvement?", answers: ["Search filters", "Faster loading"] }) }],
+          },
+        }],
+      }),
+    };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      GEMINI_API_KEY: "server-only-test-key",
+      LLM_PROVIDER: "gemini",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        body: {
+          action: "revisePoll",
+          question: "Which thing should improve?",
+          answers: ["Search", "Loading"],
+          feedback: "Make the question about favorite improvements.",
+        },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(response.body.poll.answers, ["Search filters", "Faster loading"]);
+      assert.match(prompt, /Which thing should improve/);
+      assert.match(prompt, /Make the question about favorite improvements/);
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Discord endpoint publishes a native poll with the approved settings", async () => {
+  const previousFetch = globalThis.fetch;
+  let discordRequest;
+  globalThis.fetch = async (url, options) => {
+    discordRequest = { url, options };
+    return { ok: true, json: async () => ({ id: "poll-message-id" }) };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      DISCORD_BOT_TOKEN: "server-only-bot-token",
+      DISCORD_CHANNEL_ID: "channel-id",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        body: {
+          action: "publishPoll",
+          question: "Which feature next?",
+          answers: ["Search filters", "Playlists"],
+          duration: 48,
+          allowMultiselect: true,
+        },
+      }, response);
+      const requestBody = JSON.parse(discordRequest.options.body);
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(requestBody.poll, {
+        question: { text: "Which feature next?" },
+        answers: [
+          { poll_media: { text: "Search filters" } },
+          { poll_media: { text: "Playlists" } },
+        ],
+        duration: 48,
+        allow_multiselect: true,
+        layout_type: 1,
+      });
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("Discord endpoint publishes only after an authorized publish action and disables mentions", async () => {
   const previousFetch = globalThis.fetch;
   let discordRequest;
