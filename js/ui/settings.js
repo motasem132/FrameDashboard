@@ -3,12 +3,19 @@ import { el } from "../utils/dom.js";
 import { t } from "../utils/i18n.js";
 import { toast } from "./toast.js";
 
+function encodeAdminKey(adminKey) {
+  const bytes = new TextEncoder().encode(adminKey);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
 async function requestDiscord(action, payload, adminKey) {
   const response = await fetch("/api/discord", {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${adminKey}`,
+      authorization: `Bearer ${encodeAdminKey(adminKey)}`,
     },
     body: JSON.stringify({ action, ...payload }),
   });

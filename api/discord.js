@@ -21,9 +21,10 @@ function parseBody(body) {
 
 function isAuthorized(request, expectedKey) {
   const authorization = request.headers?.authorization || request.headers?.Authorization || "";
-  const match = /^Bearer (.+)$/.exec(authorization);
+  const match = /^Bearer ([A-Za-z0-9_-]+)$/.exec(authorization);
   if (!match) return false;
-  const provided = Buffer.from(match[1]);
+  const provided = Buffer.from(match[1], "base64url");
+  if (provided.toString("base64url") !== match[1]) return false;
   const expected = Buffer.from(expectedKey);
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
