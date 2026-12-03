@@ -1,0 +1,150 @@
+import { createRequire } from "node:module";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+const handler = require("../api/discord.js");
+
+function mockResponse() {
+  return {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  };
+}
+
+function withEnv(values, callback) {
+  const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  return Promise.resolve()
+    .then(callback)
+    .finally(() => {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+}
+
+test("Discord endpoint rejects unauthenticated requests", async () => {
+  await withEnv({ DISCORD_ADMIN_KEY: "test-admin-key" }, async () => {
+    const response = mockResponse();
+    await handler({ method: "POST", headers: {}, body: { action: "publish", message: "Hello" } }, response);
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.body.error, "Invalid admin key.");
+  });
+});
+
+test("Discord endpoint generates an announcement with server-side AI credentials", async () => {
+  const previousFetch = globalThis.fetch;
+  let providerRequest;
+  globalThis.fetch = async (url, options) => {
+    providerRequest = { url, options };
+    return {
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: "New update is live." }] } }] }),
+    };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      GEMINI_API_KEY: "server-only-test-key",
+      LLM_PROVIDER: "gemini",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: "Bearer test-admin-key" },
+        body: { action: "generate", changes: "Added a new search filter." },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body.message, "New update is live.");
+      assert.equal(providerRequest.options.headers["x-goog-api-key"], "server-only-test-key");
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Discord endpoint includes the draft and feedback when revising an announcement", async () => {
+  const previousFetch = globalThis.fetch;
+  let prompt;
+  globalThis.fetch = async (url, options) => {
+    prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    return {
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: "Revised announcement." }] } }] }),
+    };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      GEMINI_API_KEY: "server-only-test-key",
+      LLM_PROVIDER: "gemini",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: "Bearer test-admin-key" },
+        body: { action: "revise", message: "Initial draft", feedback: "Mention the search filter." },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body.message, "Revised announcement.");
+      assert.match(prompt, /Initial draft/);
+      assert.match(prompt, /Mention the search filter/);
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Discord endpoint publishes only after an authorized publish action and disables mentions", async () => {
+  const previousFetch = globalThis.fetch;
+  let discordRequest;
+  globalThis.fetch = async (url, options) => {
+    discordRequest = { url, options };
+    return { ok: true, json: async () => ({ id: "message-id" }) };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      DISCORD_BOT_TOKEN: "server-only-bot-token",
+      DISCORD_CHANNEL_ID: "channel-id",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: "Bearer test-admin-key" },
+        body: { action: "publish", message: "Release notes" },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body.published, true);
+      assert.equal(discordRequest.options.headers.authorization, "Bot server-only-bot-token");
+      assert.deepEqual(JSON.parse(discordRequest.options.body).allowed_mentions, { parse: [] });
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Discord endpoint enforces Discord's message length limit", async () => {
+  await withEnv({ DISCORD_ADMIN_KEY: "test-admin-key" }, async () => {
+    const response = mockResponse();
+    await handler({
+      method: "POST",
+      headers: { authorization: "Bearer test-admin-key" },
+      body: { action: "publish", message: "x".repeat(2001) },
+    }, response);
+    assert.equal(response.statusCode, 400);
+    assert.match(response.body.error, /2000/);
+  });
+});

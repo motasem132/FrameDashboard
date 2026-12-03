@@ -26,6 +26,20 @@ LLM_MODEL=claude-3-5-sonnet-20241022
 
 The server-side `/api/agent` function reads the key from the Vercel environment and never exposes it to browser code. Do not commit provider keys or put them in `js/` files.
 
+## Discord announcements
+
+The Settings page can draft an announcement from release notes, revise it from your feedback, and publish it only after you approve it. Configure these Vercel environment variables:
+
+```text
+DISCORD_BOT_TOKEN=your-discord-bot-token
+DISCORD_CHANNEL_ID=your-announcements-channel-id
+DISCORD_ADMIN_KEY=a-long-random-admin-secret
+```
+
+Invite the bot to your server with permission to view the target channel and send messages. Use the channel ID for the channel where announcements should appear (for example, `#general`). Keep the bot token server-side. Configure the admin key on the server, then enter it in the Settings page when using the feature; it is sent over HTTPS and is not saved in browser storage. Set a long, unique admin key and share it only with trusted admins. Redeploy after setting these variables. Discord notifications are sent with mention parsing disabled.
+
+Protect the Vercel deployment and `/api/agent` as recommended above. The announcement endpoint separately requires `DISCORD_ADMIN_KEY`.
+
 ## Local preview
 
 For the mocked assistant and sample dashboard, set `AI_BACKEND` to `"demo"` in `js/config.js`, then serve the folder:
@@ -39,12 +53,13 @@ Open `http://localhost:8000`. To test the Vercel API locally, use `vercel dev` w
 ## Tests
 
 ```powershell
-node --test tests/vercelAgent.test.mjs tests/demoAgent.test.mjs
+node --test tests/vercelAgent.test.mjs tests/demoAgent.test.mjs tests/discord.test.mjs
 ```
 
 ## Project structure
 
 - `index.html`, `css/`, `js/` — dashboard preview and browser code.
 - `api/agent.js` — Vercel serverless endpoint for Gemini or Anthropic.
+- `api/discord.js` — authenticated draft/revision and Discord publishing endpoint.
 - `tests/` — focused API behavior tests.
 - `docs/VERCEL.md` — deployment and environment setup.

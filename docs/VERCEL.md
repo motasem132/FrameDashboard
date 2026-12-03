@@ -32,6 +32,18 @@ LLM_MODEL=claude-3-5-sonnet-20241022
 
 Enable **Vercel Deployment Protection** for the deployment before using a paid provider key. Keep production access restricted to the intended users. Otherwise, anyone who can reach `/api/agent` may consume the provider quota.
 
+## 4. Configure Discord announcements
+
+In the Discord Developer Portal, create a bot, copy its token, and invite it to your server with permission to view the target channel and send messages. Enable Developer Mode in Discord to copy the channel ID. Add these environment variables in Vercel:
+
+```text
+DISCORD_BOT_TOKEN=your-discord-bot-token
+DISCORD_CHANNEL_ID=your-announcements-channel-id
+DISCORD_ADMIN_KEY=a-long-random-admin-secret
+```
+
+Use the channel ID of the channel where announcements should be posted (such as `#general`). Keep the bot token server-side. Configure the admin key on the server, then enter it in Settings when you use the feature; it is sent over HTTPS and is not saved in browser storage. The endpoint requires this key and only publishes when the reviewed draft is explicitly approved. Redeploy after setting the variables.
+
 ## Local development
 
 Use `vercel dev` to run the Vercel function locally with environment variables available to the Vercel CLI. To run the static preview without an AI provider, set `AI_BACKEND` to `"demo"` in `js/config.js` and run:

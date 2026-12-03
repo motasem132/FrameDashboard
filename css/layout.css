@@ -64,6 +64,19 @@ html[dir="rtl"] .history-item { text-align: right; }
 .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .settings-row p { margin: 3px 0 0; font-size: 12px; }
 .settings-card > .schema-summary { display: inline-block; margin-left: 12px; }
+.discord-card { display: grid; gap: 14px; }
+.discord-card > h2, .discord-card > p { margin-bottom: 0; }
+.discord-field { display: grid; gap: 7px; }
+.discord-label { color: var(--text-soft); font-size: 12px; font-weight: 600; }
+.discord-hint, .discord-status { margin: 0; font-size: 12px; }
+.discord-input { width: 100%; }
+.discord-textarea { width: 100%; min-height: 90px; padding: 10px 12px; resize: vertical; line-height: 1.55; }
+.discord-preview { font-family: inherit; }
+.discord-draft { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+.discord-draft h3 { margin: 0; font-size: 15px; }
+.discord-draft > p { margin: -8px 0 0; font-size: 12px; }
+.discord-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.discord-actions .button { min-height: 36px; }
 .skeleton { height: 220px; }
 .kpi-grid .skeleton { height: 126px; }
 @media (max-width: 760px) {
