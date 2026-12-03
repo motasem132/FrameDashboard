@@ -11,6 +11,7 @@ export async function renderRoute(callbacks = {}) {
   const requested = window.location.hash.replace(/^#\/?/, "").split("/")[0] || "chat";
   state.route = routes.has(requested) ? requested : "chat";
   if (state.route !== requested) window.location.hash = "chat";
+  window.scrollTo(0, 0);
   updateSidebar();
   const view = document.getElementById("page-view");
   if (state.route === "chat") showChat(view);

@@ -12,8 +12,9 @@ export function updateSidebar() {
   });
   document.getElementById("new-chat").textContent = `＋ ${t("newChat")}`;
   const discordButton = document.getElementById("create-discord-post");
+  const discordIcon = el("span", { className: "discord-button-icon", "aria-hidden": "true" });
   discordButton.replaceChildren(
-    el("span", { "aria-hidden": "true", text: "◈" }),
+    discordIcon,
     document.createTextNode(t("discordShortcut")),
   );
   if (state.route === "discord") discordButton.setAttribute("aria-current", "page");

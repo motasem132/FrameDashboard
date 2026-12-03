@@ -318,7 +318,8 @@ function renderChat(container) {
   const composer = createComposer({ onSend: sendQuestion, onStop: stopGeneration });
   page.append(scroll, composer.element);
   container.replaceChildren(page);
-  if (conversation?.messages.length) scroll.scrollTop = scroll.scrollHeight;
+  if (conversation?.messages.length) window.scrollTo(0, document.documentElement.scrollHeight);
+  else window.scrollTo(0, 0);
   return { page, composer };
 }
 
@@ -446,8 +447,7 @@ function refreshCurrentMessage(pageView, conversation) {
   if (currentStreamNode?.isConnected) currentStreamNode.replaceWith(replacement);
   else messages.append(replacement);
   currentStreamNode = replacement;
-  const scroll = pageView.querySelector(".chat-scroll");
-  if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  window.scrollTo(0, document.documentElement.scrollHeight);
 }
 
 function stopGeneration() {

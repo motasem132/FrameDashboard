@@ -11,19 +11,49 @@ function labeledField(labelText, field, hint) {
   return group;
 }
 
+function discordModeOption(value, title, description, icon) {
+  const option = el("label", { className: "discord-mode-option" });
+  const radio = el("input", { type: "radio", value });
+  radio.name = "discord-post-type";
+  radio.checked = value === "announcement";
+  const copy = el("span", { className: "discord-mode-copy" });
+  copy.append(
+    el("span", { className: "discord-mode-title", text: title }),
+    el("span", { className: "discord-mode-description", text: description }),
+  );
+  option.append(
+    el("span", { className: "discord-mode-icon", "aria-hidden": "true", text: icon }),
+    copy,
+    radio,
+  );
+  return { option, radio };
+}
+
 function createDiscordSection() {
   const section = el("section", { className: "settings-card discord-card" });
-  section.append(
-    el("h2", { text: t("discordTitle") }),
-    el("p", { className: "muted", text: t("discordDescription") }),
-  );
+  const sectionTitle = el("h2", { text: t("discordTitle") });
+  const sectionDescription = el("p", { className: "muted", text: t("discordDescription") });
+  section.append(sectionTitle, sectionDescription);
 
-  const mode = el("select", { className: "field discord-input", "aria-label": t("discordModeLabel") });
-  mode.append(
-    el("option", { value: "announcement", text: t("discordModeAnnouncement") }),
-    el("option", { value: "poll", text: t("discordModePoll") }),
+  const modeGroup = el("fieldset", { className: "discord-mode-group" });
+  const modeOptions = el("div", { className: "discord-mode-options" });
+  const announcementMode = discordModeOption(
+    "announcement",
+    t("discordModeAnnouncement"),
+    t("discordModeAnnouncementHint"),
+    "✦",
   );
-  section.append(labeledField(t("discordModeLabel"), mode));
+  const pollMode = discordModeOption(
+    "poll",
+    t("discordModePoll"),
+    t("discordModePollHint"),
+    "◉",
+  );
+  modeOptions.append(announcementMode.option, pollMode.option);
+  modeGroup.append(
+    el("legend", { className: "discord-label", text: t("discordModeLabel") }),
+    modeOptions,
+  );
 
   const changes = el("textarea", {
     className: "field discord-textarea",
@@ -39,6 +69,11 @@ function createDiscordSection() {
   section.append(changesField);
 
   const generate = el("button", { className: "button button-primary", type: "button", text: t("discordGenerate") });
+  const generateRow = el("div", { className: "discord-generate-row" });
+  generateRow.append(
+    el("p", { className: "muted discord-submit-note", text: t("discordPreviewHint") }),
+    generate,
+  );
   const status = el("p", { className: "muted discord-status", role: "status", "aria-live": "polite" });
   const draftPanel = el("div", { className: "discord-draft", hidden: true });
   const draft = el("textarea", {
@@ -129,7 +164,11 @@ function createDiscordSection() {
   let hasAnnouncementDraft = false;
   let hasPollDraft = false;
   function updateMode() {
-    const isPoll = mode.value === "poll";
+    const isPoll = pollMode.radio.checked;
+    announcementMode.option.classList.toggle("is-selected", !isPoll);
+    pollMode.option.classList.toggle("is-selected", isPoll);
+    sectionTitle.textContent = t(isPoll ? "discordPollTitle" : "discordTitle");
+    sectionDescription.textContent = t(isPoll ? "discordPollDescription" : "discordDescription");
     const topicLabel = t(isPoll ? "discordPollTopicLabel" : "discordChangesLabel");
     changesLabel.textContent = topicLabel;
     changes.setAttribute("aria-label", topicLabel);
@@ -142,7 +181,8 @@ function createDiscordSection() {
   let busy = false;
   function setBusy(value) {
     busy = value;
-    mode.disabled = value;
+    announcementMode.radio.disabled = value;
+    pollMode.radio.disabled = value;
     changes.disabled = value;
     generate.disabled = value;
     draft.disabled = value;
@@ -176,7 +216,7 @@ function createDiscordSection() {
 
   generate.addEventListener("click", () => {
     if (!changes.reportValidity()) return;
-    if (mode.value === "poll") {
+    if (pollMode.radio.checked) {
       run("generatePoll", { topic: changes.value }, ({ poll }) => {
         pollQuestion.value = poll.question;
         pollAnswers.value = poll.answers.join("\n");
@@ -280,8 +320,9 @@ function createDiscordSection() {
     });
   });
 
-  mode.addEventListener("change", updateMode);
-  section.append(generate, draftPanel, pollPanel, status);
+  modeGroup.addEventListener("change", updateMode);
+  updateMode();
+  section.append(modeGroup, changesField, generateRow, draftPanel, pollPanel, status);
   return section;
 }
 
@@ -319,12 +360,18 @@ export function showSettings(container, callbacks) {
 
 export function showDiscordComposer(container) {
   const page = el("div", { className: "content-page settings-page discord-page" });
-  const header = el("div", { className: "page-heading" });
-  header.append(el("div", {}, [
+  const header = el("div", { className: "page-heading discord-page-heading" });
+  const headingCopy = el("div", {}, [
     el("div", { className: "eyebrow", text: "FRAME / DISCORD" }),
     el("h1", { text: t("discordRoute") }),
     el("p", { text: t("discordRouteSubtitle") }),
-  ]));
+  ]);
+  const reviewNote = el("div", { className: "discord-review-note" });
+  reviewNote.append(
+    el("span", { className: "discord-review-check", "aria-hidden": "true", text: "✓" }),
+    el("span", { text: t("discordReviewBadge") }),
+  );
+  header.append(headingCopy, reviewNote);
   page.append(header, createDiscordSection());
   container.replaceChildren(page);
 }

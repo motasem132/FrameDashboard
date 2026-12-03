@@ -1,5 +1,5 @@
-.chat-page { width: min(100%, 920px); height: calc(100vh - 60px); display: flex; flex-direction: column; margin: 0 auto; padding: 32px 32px 24px; }
-.chat-scroll { min-height: 0; flex: 1; overflow-y: auto; }
+.chat-page { width: min(100%, 920px); min-height: calc(100vh - 60px); display: flex; flex-direction: column; margin: 0 auto; padding: 32px 32px 24px; }
+.chat-scroll { flex: 1 0 auto; }
 .chat-welcome { position: relative; min-height: min(64vh, 560px); display: flex; flex-direction: column; justify-content: center; padding: 36px 32px; margin: 10px 0 24px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: radial-gradient(ellipse 70% 50% at 50% 0%, var(--accent-soft), transparent 70%), var(--surface); overflow: hidden; animation: appear .35s ease-out; }
 .frame-corner { position: absolute; width: 22px; height: 22px; border-color: var(--accent); border-style: solid; opacity: .75; pointer-events: none; }
 .frame-corner-tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
@@ -71,7 +71,7 @@ html[dir="rtl"] .message-assistant { border-left: 1px solid var(--border); borde
 .show-sql pre { max-width: 100%; overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-soft); background: var(--bg-deep); font-size: 11px; }
 .chat-chart { max-height: 260px; padding: 16px; }
 @media(max-width: 760px) {
- .chat-page { height: calc(100vh - 57px); padding: 20px 16px 18px; }
+ .chat-page { min-height: calc(100vh - 57px); padding: 20px 16px 18px; }
  .chat-welcome { min-height: auto; padding: 26px 20px; }
  .chat-welcome h1 { font-size: 30px; }
  .suggestion-grid { grid-template-columns: 1fr; }
