@@ -186,6 +186,39 @@ test("Discord endpoint surfaces permission codes and targeted guidance", async (
   }
 });
 
+test("Discord endpoint explains invalid bot credentials without exposing the token", async () => {
+  const previousFetch = globalThis.fetch;
+  let requestAuthorization;
+  globalThis.fetch = async (url, options) => {
+    requestAuthorization = options.headers.authorization;
+    return {
+      ok: false,
+      status: 401,
+      json: async () => ({ message: "401: Unauthorized" }),
+    };
+  };
+  try {
+    await withEnv({
+      DISCORD_ADMIN_KEY: "test-admin-key",
+      DISCORD_BOT_TOKEN: "server-only-bot-token",
+      DISCORD_CHANNEL_ID: "channel-id",
+    }, async () => {
+      const response = mockResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        body: { action: "publish", message: "Release notes" },
+      }, response);
+      assert.equal(response.statusCode, 502);
+      assert.match(requestAuthorization, /^Bot server-only-bot-token$/);
+      assert.match(response.body.error, /raw bot token.*do not include the 'Bot ' prefix/);
+      assert.doesNotMatch(response.body.error, /server-only-bot-token/);
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("Discord endpoint enforces Discord's message length limit", async () => {
   await withEnv({ DISCORD_ADMIN_KEY: "test-admin-key" }, async () => {
     const response = mockResponse();

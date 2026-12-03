@@ -179,6 +179,8 @@ async function handler(request, response) {
           ? "Check that DISCORD_CHANNEL_ID is the channel ID, not the server ID, and that this bot is a member of that server."
           : discordCode === 50013
             ? "Check View Channel and Send Messages permissions, including category/channel overrides. For a thread, also grant Send Messages in Threads."
+            : discordResponse.status === 401
+              ? "Check that DISCORD_BOT_TOKEN is the current raw bot token from the same Discord application; do not include the 'Bot ' prefix. Update it in Vercel and redeploy."
             : discordResponse.status === 404
               ? "Check that DISCORD_CHANNEL_ID is a valid channel the bot can access."
               : "";
