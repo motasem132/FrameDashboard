@@ -9,7 +9,7 @@ import { streamDemo } from "../agent/demoAgent.js";
 import { updateSidebar } from "./sidebar.js";
 import { toast } from "./toast.js";
 import { config } from "../config.js";
-import { getDiscordAdminKey, requestDiscord, setDiscordAdminKey } from "../discord/client.js";
+import { requestDiscord } from "../discord/client.js";
 
 function detectDiscordIntent(text) {
   const taskVerb = /\b(?:create|make|draft|write|prepare|post|publish|upload|want|need)\b|اعمل|اعملي|يعمل|تعمل|جهز|جهزلي|يجهز|خليه|خلّيه|اكتب|أنشئ|انشئ|انشاء|عايز|عاوزه|محتاج|اريد|أريد|ارفع|انشر|حط|نزّل|نزل/i.test(text);
@@ -59,20 +59,8 @@ function createDiscordDraftCard(draft) {
     return card;
   }
 
-  const adminKey = el("input", {
-    className: "field discord-chat-input",
-    type: "password",
-    placeholder: t("discordKeyPlaceholder"),
-    autocomplete: "new-password",
-    "aria-label": t("discordKeyLabel"),
-  });
-  adminKey.value = getDiscordAdminKey();
-  adminKey.addEventListener("input", () => setDiscordAdminKey(adminKey.value));
-  card.append(discordField(t("discordKeyLabel"), adminKey));
-
   if (draft.error) card.append(el("p", { className: "discord-chat-error", role: "alert", text: draft.error }));
-  if (draft.status === "awaiting-key") {
-    card.append(el("p", { className: "muted", text: t("chatDiscordNeedsKey") }));
+  if (draft.status === "generation-failed") {
     const generate = el("button", {
       className: "button button-primary",
       type: "button",
@@ -187,11 +175,6 @@ async function performDiscordDraftAction(draft, action, values = {}) {
     refreshVisibleChat();
     return;
   }
-  const adminKey = getDiscordAdminKey();
-  if (!adminKey) {
-    toast(t("discordKeyRequired"), "error");
-    return;
-  }
   if (action === "revise" && !values.feedback.trim()) {
     toast(t("discordRevisionRequired"), "error");
     return;
@@ -228,7 +211,7 @@ async function performDiscordDraftAction(draft, action, values = {}) {
     }
   } catch (error) {
     draft.error = error.message;
-    if (action === "generate") draft.status = "awaiting-key";
+    if (action === "generate") draft.status = "generation-failed";
     toast(error.message, "error");
   } finally {
     draft.busy = false;
@@ -367,7 +350,7 @@ async function sendQuestion(question, reuseQuestion = false) {
     assistantMessage.discordDraft = {
       kind: discordIntent,
       source: question,
-      status: getDiscordAdminKey() ? "generating" : "awaiting-key",
+      status: "generating",
       duration: 24,
       allowMultiselect: false,
     };
@@ -396,42 +379,32 @@ async function sendQuestion(question, reuseQuestion = false) {
   try {
     if (discordIntent) {
       const draft = assistantMessage.discordDraft;
-      if (draft.status === "awaiting-key") {
-        assistantMessage.content = t("chatDiscordNeedsKey");
-      } else {
-        assistantMessage.content = t("chatDiscordPreparing");
-        const result = await requestDiscord(
-          discordIntent === "poll" ? "generatePoll" : "generate",
-          discordIntent === "poll" ? { topic: question } : { changes: question },
-          getDiscordAdminKey(),
-          state.abortController.signal,
-        );
-        if (discordIntent === "poll") Object.assign(draft, result.poll);
-        else draft.message = result.message;
-        draft.status = "draft";
-      }
+      assistantMessage.content = t("chatDiscordPreparing");
+      const result = await requestDiscord(
+        discordIntent === "poll" ? "generatePoll" : "generate",
+        discordIntent === "poll" ? { topic: question } : { changes: question },
+        state.abortController.signal,
+      );
+      if (discordIntent === "poll") Object.assign(draft, result.poll);
+      else draft.message = result.message;
+      draft.status = "draft";
     } else if (isDraftRevision) {
-      if (!getDiscordAdminKey()) {
-        assistantMessage.content = t("chatDiscordNeedKeyToRevise");
-      } else {
-        assistantMessage.content = t("chatDiscordWorking");
-        const result = await requestDiscord(
-          pendingDraft.kind === "poll" ? "revisePoll" : "revise",
-          pendingDraft.kind === "poll"
-            ? {
-              question: pendingDraft.question,
-              answers: pendingDraft.answers,
-              feedback: question,
-            }
-            : { message: pendingDraft.message, feedback: question },
-          getDiscordAdminKey(),
-          state.abortController.signal,
-        );
-        if (pendingDraft.kind === "poll") Object.assign(pendingDraft, result.poll);
-        else pendingDraft.message = result.message;
-        pendingDraft.error = "";
-        assistantMessage.content = t("chatDiscordRevised");
-      }
+      assistantMessage.content = t("chatDiscordWorking");
+      const result = await requestDiscord(
+        pendingDraft.kind === "poll" ? "revisePoll" : "revise",
+        pendingDraft.kind === "poll"
+          ? {
+            question: pendingDraft.question,
+            answers: pendingDraft.answers,
+            feedback: question,
+          }
+          : { message: pendingDraft.message, feedback: question },
+        state.abortController.signal,
+      );
+      if (pendingDraft.kind === "poll") Object.assign(pendingDraft, result.poll);
+      else pendingDraft.message = result.message;
+      pendingDraft.error = "";
+      assistantMessage.content = t("chatDiscordRevised");
     } else if (config.AI_BACKEND === "vercel") {
       await callAiAgent(question, { signal: state.abortController.signal, onEvent });
     } else {
@@ -439,7 +412,7 @@ async function sendQuestion(question, reuseQuestion = false) {
     }
   } catch (error) {
     if (assistantMessage.discordDraft && assistantMessage.discordDraft.status === "generating") {
-      assistantMessage.discordDraft.status = "awaiting-key";
+      assistantMessage.discordDraft.status = "generation-failed";
       assistantMessage.discordDraft.error = error.message;
     }
     if (error.name !== "AbortError") {

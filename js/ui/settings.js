@@ -2,7 +2,7 @@ import { state, persistState } from "../state.js";
 import { el } from "../utils/dom.js";
 import { t } from "../utils/i18n.js";
 import { toast } from "./toast.js";
-import { requestDiscord, setDiscordAdminKey } from "../discord/client.js";
+import { requestDiscord } from "../discord/client.js";
 
 function labeledField(labelText, field, hint) {
   const group = el("label", { className: "discord-field" });
@@ -24,18 +24,6 @@ function createDiscordSection() {
     el("option", { value: "poll", text: t("discordModePoll") }),
   );
   section.append(labeledField(t("discordModeLabel"), mode));
-
-  const adminKey = el("input", {
-    className: "field discord-input",
-    type: "password",
-    placeholder: t("discordKeyPlaceholder"),
-    autocomplete: "new-password",
-    "aria-label": t("discordKeyLabel"),
-  });
-  adminKey.autocomplete = "new-password";
-  adminKey.required = true;
-  adminKey.addEventListener("input", () => setDiscordAdminKey(adminKey.value));
-  section.append(labeledField(t("discordKeyLabel"), adminKey, t("discordKeyHint")));
 
   const changes = el("textarea", {
     className: "field discord-textarea",
@@ -155,7 +143,6 @@ function createDiscordSection() {
   function setBusy(value) {
     busy = value;
     mode.disabled = value;
-    adminKey.disabled = value;
     changes.disabled = value;
     generate.disabled = value;
     draft.disabled = value;
@@ -175,15 +162,9 @@ function createDiscordSection() {
   }
   async function run(action, payload, onSuccess) {
     if (busy) return;
-    const key = adminKey.value.trim();
-    if (!key) {
-      toast(t("discordKeyRequired"), "error");
-      adminKey.focus();
-      return;
-    }
     setBusy(true);
     try {
-      const result = await requestDiscord(action, payload, key);
+      const result = await requestDiscord(action, payload);
       onSuccess(result);
     } catch (error) {
       status.textContent = error.message;

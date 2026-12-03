@@ -22,7 +22,7 @@ LLM_API_KEY=your-anthropic-api-key
 LLM_MODEL=claude-3-5-sonnet-20241022
 ```
 
-`LLM_MODEL` is optional. Redeploy after changing environment variables. Enable Vercel Deployment Protection before using a paid AI key; without access protection, visitors may use the AI endpoint and consume the provider quota.
+`LLM_MODEL` is optional. Redeploy after changing environment variables. Enable Vercel Deployment Protection and restrict access to admins before deploying: this standalone app has no built-in login, and unprotected visitors can use its AI and Discord endpoints.
 
 The server-side `/api/agent` function reads the key from the Vercel environment and never exposes it to browser code. Do not commit provider keys or put them in `js/` files.
 
@@ -33,12 +33,11 @@ From Chat or the **Create Discord post** shortcut below **New chat**, request an
 ```text
 DISCORD_BOT_TOKEN=your-discord-bot-token
 DISCORD_CHANNEL_ID=your-announcements-channel-id
-DISCORD_ADMIN_KEY=a-long-random-admin-secret
 ```
 
-Invite the bot to your server with permission to view the target channel and send messages. Use the channel ID for the channel where announcements should appear (for example, `#general`). Keep the bot token server-side. Configure the admin key on the server, then enter it in the Discord post page or the review card in Chat; it is sent over HTTPS and is not saved in browser storage. Set a long, unique admin key and share it only with trusted admins. Redeploy after setting these variables. Discord notifications are sent with mention parsing disabled.
+Invite the bot to your server with permission to view the target channel and send messages. Use the channel ID for the channel where announcements should appear (for example, `#general`). Keep the bot token server-side. Redeploy after setting these variables. Discord notifications are sent with mention parsing disabled.
 
-Protect the Vercel deployment and `/api/agent` as recommended above. The announcement endpoint separately requires `DISCORD_ADMIN_KEY`.
+Vercel Deployment Protection is required because the app has no built-in authentication and the Discord endpoint can publish to your server. Restrict the deployment to admins; do not expose it publicly.
 
 ## Local preview
 
@@ -60,6 +59,6 @@ node --test tests/vercelAgent.test.mjs tests/demoAgent.test.mjs tests/discord.te
 
 - `index.html`, `css/`, `js/` — dashboard preview and browser code.
 - `api/agent.js` — Vercel serverless endpoint for Gemini or Anthropic.
-- `api/discord.js` — authenticated draft/revision and Discord publishing endpoint.
+- `api/discord.js` — draft/revision and Discord publishing endpoint; protect access with Vercel Deployment Protection.
 - `tests/` — focused API behavior tests.
 - `docs/VERCEL.md` — deployment and environment setup.

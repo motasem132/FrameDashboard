@@ -28,9 +28,9 @@ LLM_MODEL=claude-3-5-sonnet-20241022
 
 `LLM_MODEL` is optional. Redeploy the project after adding or changing variables. The API key is read only by the Vercel function; never add it to frontend files or source control.
 
-## 3. Protect the AI endpoint
+## 3. Protect the deployment
 
-Enable **Vercel Deployment Protection** for the deployment before using a paid provider key. Keep production access restricted to the intended users. Otherwise, anyone who can reach `/api/agent` may consume the provider quota.
+This standalone app has no built-in login. Enable **Vercel Deployment Protection** and restrict the deployment to admins before using it. Without access protection, anyone who can reach the site may use `/api/agent` and consume the provider quota, or call `/api/discord` to publish messages using your bot.
 
 ## 4. Configure Discord announcements
 
@@ -39,10 +39,9 @@ In the Discord Developer Portal, create a bot, copy its token, and invite it to 
 ```text
 DISCORD_BOT_TOKEN=your-discord-bot-token
 DISCORD_CHANNEL_ID=your-announcements-channel-id
-DISCORD_ADMIN_KEY=a-long-random-admin-secret
 ```
 
-Use the channel ID of the channel where announcements should be posted (such as `#general`), not the server ID. Keep the bot token server-side. Configure the admin key on the server, then enter it on the Discord post page or in a Chat review card; it is sent over HTTPS and is not saved in browser storage. The endpoint requires this key and only publishes when the reviewed draft is explicitly approved. If posting fails, its error includes Discord's response code; channel permission overrides can block the bot, and thread channels also need **Send Messages in Threads**. Redeploy after setting the variables.
+Use the channel ID of the channel where announcements should be posted (such as `#general`), not the server ID. Keep the bot token server-side. The endpoint only publishes when the reviewed draft is explicitly approved in the dashboard. If posting fails, its error includes Discord's response code; channel permission overrides can block the bot, and thread channels also need **Send Messages in Threads**. Redeploy after setting the variables.
 
 Request an announcement or poll directly in Chat (for example, `Create an announcement: ...` or `اعمل تصويت عن ...`) or use **Create Discord post** below **New chat**. Review the draft card in the conversation or the Discord post page, edit it or send a revision request in Chat, then approve it there to publish. Polls support 2–10 choices, a 1–768 hour duration (24 hours by default), and optional multiple-choice voting.
 

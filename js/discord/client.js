@@ -1,29 +1,7 @@
-let adminKey = "";
-
-function encodeAdminKey(value) {
-  const bytes = new TextEncoder().encode(value);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-export function getDiscordAdminKey() {
-  return adminKey;
-}
-
-export function setDiscordAdminKey(value) {
-  adminKey = value.trim();
-}
-
-export async function requestDiscord(action, payload, key = adminKey, signal) {
-  if (!key) throw new Error("Enter the Discord admin key first.");
-  setDiscordAdminKey(key);
+export async function requestDiscord(action, payload, signal) {
   const response = await fetch("/api/discord", {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${encodeAdminKey(adminKey)}`,
-    },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({ action, ...payload }),
     signal,
   });

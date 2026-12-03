@@ -1,5 +1,3 @@
-const { timingSafeEqual } = require("node:crypto");
-
 const MAX_CHANGES_LENGTH = 6000;
 const MAX_REVISION_LENGTH = 2000;
 const MAX_MESSAGE_LENGTH = 2000;
@@ -21,16 +19,6 @@ function parseBody(body) {
     }
   }
   return body && typeof body === "object" && !Array.isArray(body) ? body : null;
-}
-
-function isAuthorized(request, expectedKey) {
-  const authorization = request.headers?.authorization || request.headers?.Authorization || "";
-  const match = /^Bearer ([A-Za-z0-9_-]+)$/.exec(authorization);
-  if (!match) return false;
-  const provided = Buffer.from(match[1], "base64url");
-  if (provided.toString("base64url") !== match[1]) return false;
-  const expected = Buffer.from(expectedKey);
-  return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
 function announcementPrompt(action, payload) {
@@ -164,10 +152,6 @@ async function requestPollDraft(action, payload) {
 
 async function handler(request, response) {
   if (request.method !== "POST") return sendError(response, 405, "Method not allowed.");
-
-  const adminKey = process.env.DISCORD_ADMIN_KEY;
-  if (!adminKey) return sendError(response, 503, "DISCORD_ADMIN_KEY is not configured in Vercel.");
-  if (!isAuthorized(request, adminKey)) return sendError(response, 401, "Invalid admin key.");
 
   const payload = parseBody(request.body);
   if (!payload) return sendError(response, 400, "A valid JSON request body is required.");

@@ -5,10 +5,6 @@ import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 const handler = require("../api/discord.js");
 
-function bearerToken(key) {
-  return Buffer.from(key, "utf8").toString("base64url");
-}
-
 function mockResponse() {
   return {
     statusCode: 200,
@@ -39,26 +35,16 @@ function withEnv(values, callback) {
     });
 }
 
-test("Discord endpoint rejects unauthenticated requests", async () => {
-  await withEnv({ DISCORD_ADMIN_KEY: "test-admin-key" }, async () => {
-    const response = mockResponse();
-    await handler({ method: "POST", headers: {}, body: { action: "publish", message: "Hello" } }, response);
-    assert.equal(response.statusCode, 401);
-    assert.equal(response.body.error, "Invalid admin key.");
-  });
-});
-
-test("Discord endpoint accepts a UTF-8 admin key encoded as a bearer token", async () => {
-  const adminKey = "مفتاح الإدارة";
+test("Discord endpoint does not require an admin key", async () => {
   await withEnv({
-    DISCORD_ADMIN_KEY: adminKey,
+    DISCORD_ADMIN_KEY: undefined,
     DISCORD_BOT_TOKEN: undefined,
     DISCORD_CHANNEL_ID: undefined,
   }, async () => {
     const response = mockResponse();
     await handler({
       method: "POST",
-      headers: { authorization: `Bearer ${bearerToken(adminKey)}` },
+      headers: {},
       body: { action: "publish", message: "Hello" },
     }, response);
     assert.equal(response.statusCode, 503);
@@ -78,14 +64,13 @@ test("Discord endpoint generates an announcement with server-side AI credentials
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       GEMINI_API_KEY: "server-only-test-key",
       LLM_PROVIDER: "gemini",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: { action: "generate", changes: "Added a new search filter." },
       }, response);
       assert.equal(response.statusCode, 200);
@@ -109,14 +94,13 @@ test("Discord endpoint includes the draft and feedback when revising an announce
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       GEMINI_API_KEY: "server-only-test-key",
       LLM_PROVIDER: "gemini",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: { action: "revise", message: "Initial draft", feedback: "Mention the search filter." },
       }, response);
       assert.equal(response.statusCode, 200);
@@ -146,14 +130,13 @@ test("Discord endpoint generates a structured poll draft", async () => {
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       GEMINI_API_KEY: "server-only-test-key",
       LLM_PROVIDER: "gemini",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: { action: "generatePoll", topic: "Ask users which feature they want next" },
       }, response);
       assert.equal(response.statusCode, 200);
@@ -185,14 +168,13 @@ test("Discord endpoint revises the poll question and choices using the requested
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       GEMINI_API_KEY: "server-only-test-key",
       LLM_PROVIDER: "gemini",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: {
           action: "revisePoll",
           question: "Which thing should improve?",
@@ -219,14 +201,13 @@ test("Discord endpoint publishes a native poll with the approved settings", asyn
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       DISCORD_BOT_TOKEN: "server-only-bot-token",
       DISCORD_CHANNEL_ID: "channel-id",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: {
           action: "publishPoll",
           question: "Which feature next?",
@@ -253,7 +234,7 @@ test("Discord endpoint publishes a native poll with the approved settings", asyn
   }
 });
 
-test("Discord endpoint publishes only after an authorized publish action and disables mentions", async () => {
+test("Discord endpoint publishes only after an explicit publish action and disables mentions", async () => {
   const previousFetch = globalThis.fetch;
   let discordRequest;
   globalThis.fetch = async (url, options) => {
@@ -262,14 +243,13 @@ test("Discord endpoint publishes only after an authorized publish action and dis
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       DISCORD_BOT_TOKEN: "server-only-bot-token",
       DISCORD_CHANNEL_ID: "channel-id",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: { action: "publish", message: "Release notes" },
       }, response);
       assert.equal(response.statusCode, 200);
@@ -291,14 +271,13 @@ test("Discord endpoint surfaces permission codes and targeted guidance", async (
   });
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       DISCORD_BOT_TOKEN: "server-only-bot-token",
       DISCORD_CHANNEL_ID: "channel-id",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: { action: "publish", message: "Release notes" },
       }, response);
       assert.equal(response.statusCode, 502);
@@ -323,14 +302,13 @@ test("Discord endpoint explains invalid bot credentials without exposing the tok
   };
   try {
     await withEnv({
-      DISCORD_ADMIN_KEY: "test-admin-key",
       DISCORD_BOT_TOKEN: "server-only-bot-token",
       DISCORD_CHANNEL_ID: "channel-id",
     }, async () => {
       const response = mockResponse();
       await handler({
         method: "POST",
-        headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+        headers: {},
         body: { action: "publish", message: "Release notes" },
       }, response);
       assert.equal(response.statusCode, 502);
@@ -344,11 +322,11 @@ test("Discord endpoint explains invalid bot credentials without exposing the tok
 });
 
 test("Discord endpoint enforces Discord's message length limit", async () => {
-  await withEnv({ DISCORD_ADMIN_KEY: "test-admin-key" }, async () => {
+  await withEnv({}, async () => {
     const response = mockResponse();
     await handler({
       method: "POST",
-      headers: { authorization: `Bearer ${bearerToken("test-admin-key")}` },
+      headers: {},
       body: { action: "publish", message: "x".repeat(2001) },
     }, response);
     assert.equal(response.statusCode, 400);
