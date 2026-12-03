@@ -42,9 +42,9 @@ DISCORD_CHANNEL_ID=your-announcements-channel-id
 DISCORD_ADMIN_KEY=a-long-random-admin-secret
 ```
 
-Use the channel ID of the channel where announcements should be posted (such as `#general`), not the server ID. Keep the bot token server-side. Configure the admin key on the server, then enter it in Settings when you use the feature; it is sent over HTTPS and is not saved in browser storage. The endpoint requires this key and only publishes when the reviewed draft is explicitly approved. If posting fails, its error includes Discord's response code; channel permission overrides can block the bot, and thread channels also need **Send Messages in Threads**. Redeploy after setting the variables.
+Use the channel ID of the channel where announcements should be posted (such as `#general`), not the server ID. Keep the bot token server-side. Configure the admin key on the server, then enter it on the Discord post page or in a Chat review card; it is sent over HTTPS and is not saved in browser storage. The endpoint requires this key and only publishes when the reviewed draft is explicitly approved. If posting fails, its error includes Discord's response code; channel permission overrides can block the bot, and thread channels also need **Send Messages in Threads**. Redeploy after setting the variables.
 
-You can also request an announcement or poll directly in Chat (for example, `Create an announcement: ...` or `اعمل تصويت عن ...`). Review the draft card in the conversation, edit it or send a revision request in Chat, then approve it there to publish. Settings remains available as an alternative. Polls support 2–10 choices, a 1–768 hour duration (24 hours by default), and optional multiple-choice voting.
+Request an announcement or poll directly in Chat (for example, `Create an announcement: ...` or `اعمل تصويت عن ...`) or use **Create Discord post** below **New chat**. Review the draft card in the conversation or the Discord post page, edit it or send a revision request in Chat, then approve it there to publish. Polls support 2–10 choices, a 1–768 hour duration (24 hours by default), and optional multiple-choice voting.
 
 ## Local development
 

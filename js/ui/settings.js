@@ -332,6 +332,18 @@ export function showSettings(container, callbacks) {
   language.addEventListener("change", () => { state.locale = language.value; persistState(); callbacks.onLanguageChange(); });
   languageRow.append(language);
   section.append(languageRow);
-  page.append(section, createDiscordSection());
+  page.append(section);
+  container.replaceChildren(page);
+}
+
+export function showDiscordComposer(container) {
+  const page = el("div", { className: "content-page settings-page discord-page" });
+  const header = el("div", { className: "page-heading" });
+  header.append(el("div", {}, [
+    el("div", { className: "eyebrow", text: "FRAME / DISCORD" }),
+    el("h1", { text: t("discordRoute") }),
+    el("p", { text: t("discordRouteSubtitle") }),
+  ]));
+  page.append(header, createDiscordSection());
   container.replaceChildren(page);
 }

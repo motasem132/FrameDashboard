@@ -58,6 +58,7 @@ html[dir="rtl"] .history-item { text-align: right; }
 .pagination .button { min-height: 34px; font-size: 12px; }
 .page-count, .schema-summary { color: var(--muted); font-size: 12px; }
 .settings-page { max-width: 820px; }
+.discord-page { max-width: 820px; }
 .settings-card { margin-bottom: 14px; padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .settings-card h2 { margin: 0 0 4px; font: 700 18px/1.2 inherit; letter-spacing: -.02em; }
 .settings-card > .muted { margin: 0 0 16px; }
@@ -65,6 +66,7 @@ html[dir="rtl"] .history-item { text-align: right; }
 .settings-row p { margin: 3px 0 0; font-size: 12px; }
 .settings-card > .schema-summary { display: inline-block; margin-left: 12px; }
 .discord-card { display: grid; gap: 14px; }
+.button-discord[aria-current="page"] { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
 .discord-card > h2, .discord-card > p { margin-bottom: 0; }
 .discord-field { display: grid; gap: 7px; }
 .discord-label { color: var(--text-soft); font-size: 12px; font-weight: 600; }

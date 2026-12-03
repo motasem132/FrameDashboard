@@ -31,6 +31,10 @@ document.querySelectorAll(".brand-mark").forEach((image) => {
 });
 
 document.getElementById("new-chat").addEventListener("click", createNewConversation);
+document.getElementById("create-discord-post").addEventListener("click", () => {
+  window.location.hash = "discord";
+  closeSidebar();
+});
 document.getElementById("theme-toggle").addEventListener("click", () => {
   state.theme = state.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = state.theme;

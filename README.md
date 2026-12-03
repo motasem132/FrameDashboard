@@ -28,7 +28,7 @@ The server-side `/api/agent` function reads the key from the Vercel environment 
 
 ## Discord announcements
 
-From Chat or Settings, request an announcement from release notes or a native Discord poll. For example, ask Chat to "create an announcement" or "اعمل تصويت". Review/edit the draft, request revisions in Chat or on its review card, and approve it there to publish. Polls support 2–10 choices, a 1–768 hour duration, and optional multiple-choice voting. Configure these Vercel environment variables:
+From Chat or the **Create Discord post** shortcut below **New chat**, request an announcement from release notes or a native Discord poll. For example, ask Chat to "create an announcement" or "اعمل تصويت". Review/edit the draft, request revisions in Chat or on its review card, and approve it there to publish. Polls support 2–10 choices, a 1–768 hour duration, and optional multiple-choice voting. Configure these Vercel environment variables:
 
 ```text
 DISCORD_BOT_TOKEN=your-discord-bot-token
@@ -36,7 +36,7 @@ DISCORD_CHANNEL_ID=your-announcements-channel-id
 DISCORD_ADMIN_KEY=a-long-random-admin-secret
 ```
 
-Invite the bot to your server with permission to view the target channel and send messages. Use the channel ID for the channel where announcements should appear (for example, `#general`). Keep the bot token server-side. Configure the admin key on the server, then enter it in the Settings page when using the feature; it is sent over HTTPS and is not saved in browser storage. Set a long, unique admin key and share it only with trusted admins. Redeploy after setting these variables. Discord notifications are sent with mention parsing disabled.
+Invite the bot to your server with permission to view the target channel and send messages. Use the channel ID for the channel where announcements should appear (for example, `#general`). Keep the bot token server-side. Configure the admin key on the server, then enter it in the Discord post page or the review card in Chat; it is sent over HTTPS and is not saved in browser storage. Set a long, unique admin key and share it only with trusted admins. Redeploy after setting these variables. Discord notifications are sent with mention parsing disabled.
 
 Protect the Vercel deployment and `/api/agent` as recommended above. The announcement endpoint separately requires `DISCORD_ADMIN_KEY`.
 

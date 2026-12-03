@@ -1,6 +1,6 @@
 const translations = {
   en: {
-    chat: "Chat", overview: "Overview", users: "Users", searches: "Searches",
+    chat: "Chat", overview: "Overview", users: "Users", searches: "Searches", discord: "Discord",
     playlists: "Playlists", settings: "Settings", newChat: "New chat",
     sampleDataBadge: "Sample data",
     greeting: "A clearer view of Frame.", greetingSub: "Ask anything about your users, searches, and playlists.",
@@ -68,6 +68,9 @@ const translations = {
     discordPollInvalid: "Check the question, duration, and provide 2–10 choices of up to 55 characters each.",
     discordPollPublish: "Approve & publish poll",
     discordPollPublished: "Poll published to Discord.",
+    discordShortcut: "Create Discord post",
+    discordRoute: "Discord post",
+    discordRouteSubtitle: "Create an announcement or poll, review it, and publish it to Discord.",
     chatDiscordPreparing: "I’ll prepare this for Discord. Review it below before anything is posted.",
     chatDiscordNeedsKey: "Enter the Discord admin key below, then generate the draft. The key stays in memory only.",
     chatDiscordNeedKeyToRevise: "Enter the admin key in the review card, then send your revision request again.",
@@ -79,7 +82,7 @@ const translations = {
     chatDiscordGenerateError: "Could not generate the Discord draft.",
   },
   ar: {
-    chat: "محادثة", overview: "نظرة عامة", users: "المستخدمون", searches: "عمليات البحث",
+    chat: "محادثة", overview: "نظرة عامة", users: "المستخدمون", searches: "عمليات البحث", discord: "ديسكورد",
     playlists: "قوائم التشغيل", settings: "الإعدادات", newChat: "محادثة جديدة",
     sampleDataBadge: "بيانات تجريبية",
     greeting: "رؤية أوضح لـ Frame.", greetingSub: "اسأل أي شيء عن المستخدمين وعمليات البحث وقوائم التشغيل.",
@@ -147,6 +150,9 @@ const translations = {
     discordPollInvalid: "راجع السؤال والمدة، وأدخل من اختيارين إلى 10 اختيارات، بحد أقصى 55 حرفًا لكل اختيار.",
     discordPollPublish: "موافقة ونشر التصويت",
     discordPollPublished: "تم نشر التصويت على ديسكورد.",
+    discordShortcut: "إنشاء منشور ديسكورد",
+    discordRoute: "منشور ديسكورد",
+    discordRouteSubtitle: "أنشئ إعلانًا أو تصويتًا، راجعه، ثم انشره على ديسكورد.",
     chatDiscordPreparing: "سأجهز المنشور لديسكورد. راجعه بالأسفل قبل نشر أي شيء.",
     chatDiscordNeedsKey: "أدخل مفتاح إدارة ديسكورد بالأسفل، ثم أنشئ المسودة. يظل المفتاح في الذاكرة فقط.",
     chatDiscordNeedKeyToRevise: "أدخل مفتاح الإدارة في بطاقة المراجعة، ثم أرسل طلب التعديل مرة أخرى.",

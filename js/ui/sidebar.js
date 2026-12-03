@@ -11,6 +11,13 @@ export function updateSidebar() {
     link.append(icon, document.createTextNode(t(link.dataset.route)));
   });
   document.getElementById("new-chat").textContent = `＋ ${t("newChat")}`;
+  const discordButton = document.getElementById("create-discord-post");
+  discordButton.replaceChildren(
+    el("span", { "aria-hidden": "true", text: "◈" }),
+    document.createTextNode(t("discordShortcut")),
+  );
+  if (state.route === "discord") discordButton.setAttribute("aria-current", "page");
+  else discordButton.removeAttribute("aria-current");
   document.getElementById("page-title").textContent = t(state.route);
   document.querySelectorAll(".nav-link").forEach((link) => {
     if (!routeNames.includes(link.dataset.route)) return;
